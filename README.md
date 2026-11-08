@@ -1,8 +1,8 @@
 # Hasad (حصاد)
 
-**A bilingual (Arabic and English) nutrition, meal-planning and food-budget app, built first for Egypt.**
+**A nutrition, meal-planning and food-budget app made for many languages and many countries' home cooking.**
 
-Hasad tracks what you eat against your calorie and macro targets, knows what food you already have at home, plans your week around it, and keeps an eye on what you spend, in Egyptian pounds. AI helps with planning and logging, but the app itself checks every number the AI suggests.
+Hasad tracks what you eat against your calorie and macro targets, knows what food you already have at home, plans your week around it, and keeps an eye on what you spend. AI helps with planning and logging, but the app itself checks every number the AI suggests. It starts with English and Arabic, and with Egyptian dishes and prices; more languages and more countries' dishes come after launch.
 
 > **Status:** in development, iOS first. Phases 0 to 3 of a 9-phase plan are done; Phase 4 (photo AI) is in progress. The code is in a private repository; I'm glad to give interviewers read access or walk through it on a call ([contact](#contact)).
 
@@ -42,7 +42,8 @@ Hasad tracks what you eat against your calorie and macro targets, knows what foo
 | Platform | Flutter (iOS first; Android, Windows and web planned from the same codebase) |
 | Backend | Supabase: Postgres with row-level security, auth, and a TypeScript (Deno) edge function as the AI gateway |
 | Local data | Drift (SQLite), offline first; the account is optional and only adds backup and sync |
-| Languages | English and Arabic, every screen right to left in Arabic; light and dark themes |
+| Languages | English and Arabic so far (every screen mirrors right to left in Arabic), built so a new language is mostly a new translation file; light and dark themes |
+| Countries | Egypt first: its home dishes, and prices in Egyptian pounds. Built so more countries and their dishes can follow after launch |
 | Tests | 2,700+ Flutter tests, 95 gateway tests and a 396-check access-rule test, run in CI on every push |
 | Pace | 211 commits from 15 Oct to 7 Nov 2026, in phases with written "done when" checks |
 
@@ -89,8 +90,9 @@ During development the gateway answers from saved test answers instead of a paid
 - **Migrations:** the phone database is at schema version 11, with generated migration tests.
 - **Access rules:** every online table has row-level security, and an automated check signs in as two test accounts to prove neither can reach the other's rows.
 
-### Built for Arabic and for everyone
-- **Two languages:** every text is in English and Arabic (about 1,250 strings each), and layouts use start and end so Arabic is a full mirror.
+### Built for many languages and countries
+- **Languages:** no text is hard-coded. Every text goes through translation files, English and Arabic so far (about 1,250 strings each), and layouts use start and end, so right-to-left languages are a full mirror. A new language is mostly a new file.
+- **Countries:** the food list and its dishes come from data files, not code, and the country is a setting. Egypt is the first; a project rule keeps the currency, prices and dish list replaceable, so more countries can follow.
 - **Design system:** colours, type and spacing come only from design tokens.
 - **Accessibility:** tests check tap targets of at least 44 px, text scaling up to 2x and right-to-left layout across the app's screens.
 
@@ -127,7 +129,7 @@ What this shows: turning an idea into specifications, directing an AI agent safe
 
 | Phase | Scope | Status |
 |---|---|---|
-| 0 | Foundations: design system, navigation, Arabic and English | Done |
+| 0 | Foundations: design system, navigation, English and Arabic | Done |
 | 1 | Local core: onboarding, targets, logging, Today, weekly view, manual planner | Done |
 | 2 | Accounts and sync, barcode lookup, kitchen list, expiry reminders, filters, taste votes | Done |
 | 3 | AI planning, recipes, cooking mode, describe-what-you-ate, smart targets, nutrients | Done |
@@ -137,6 +139,7 @@ What this shows: turning an idea into specifications, directing an AI agent safe
 | 7 | Apple Health, widgets, shared households | Planned |
 | 8 | Subscriptions, Android, Windows, web | Planned |
 | 9 | Launch: TestFlight, real devices, reviews, live AI, App Store | Planned |
+| After launch | More languages, and more countries with their own dishes and prices | Planned |
 
 ## Contact
 

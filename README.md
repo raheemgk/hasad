@@ -4,7 +4,7 @@
 
 Hasad tracks what you eat against your calorie and macro targets, knows what food you already have at home, plans your week around it, and keeps an eye on what you spend. AI helps with planning and logging, but the app itself checks every number the AI suggests. It starts with English and Arabic, and with Egyptian dishes and prices; more languages and more countries' dishes come after launch.
 
-> **Status:** in development, iOS first. Phases 0 to 3 of a 9-phase plan are done; Phase 4 (photo AI) is in progress. The code is in a private repository; I'm glad to give interviewers read access or walk through it on a call ([contact](#contact)).
+> **Status:** in development, iOS first. Phases 0 to 4 of a 9-phase plan are done; Phase 5 (prices, budget and shopping) is in progress. The code is in a private repository; I'm glad to give interviewers read access or walk through it on a call ([contact](#contact)).
 
 <table>
   <tr>
@@ -44,12 +44,13 @@ Hasad tracks what you eat against your calorie and macro targets, knows what foo
 | Local data | Drift (SQLite), offline first; the account is optional and only adds backup and sync |
 | Languages | English and Arabic so far (every screen mirrors right to left in Arabic), built so a new language is mostly a new translation file; light and dark themes |
 | Countries | Egypt first: its home dishes, and prices in Egyptian pounds. Built so more countries and their dishes can follow after launch |
-| Tests | 2,700+ Flutter tests, 95 gateway tests and a 396-check access-rule test, run in CI on every push |
-| Pace | 211 commits from 15 Oct to 7 Nov 2026, in phases with written "done when" checks |
+| Tests | 3,000+ Flutter tests, 135 gateway tests and a 431-check access-rule test, run in CI on every push |
+| Pace | 269 commits from 15 Oct to 12 Nov 2026, in phases with written "done when" checks |
 
 ## What it does (built so far)
 
-- **Logging:** search, recents and quick picks; barcode lookup (Hasad's own list, then Open Food Facts); or describe a meal in words, typed or spoken, and check the foods it found before logging.
+- **Logging:** search, recents and quick picks; barcode lookup (Hasad's own list, then Open Food Facts); describe a meal in words, typed or spoken; or take a photo of the meal. Either way, you check the foods it found before anything is logged.
+- **Photos:** log a meal from a photo, check a restaurant menu or a delivery dish against what's left of your day (up to two best fits, picked by code), or add several kitchen foods from one photo of your fridge. Every answer is labelled as an estimate with a confidence word, easy to correct, and **photos are never stored**.
 - **Today:** calories and macros left, a 7-day chart, today's food budget, and what's planned next.
 - **Kitchen:** the food you have at home, with expiry dates, "use first" and reminders. It shows meals you can make now, and meals missing only one or two items.
 - **Planning:** a Monday-to-Sunday planner, by hand or with AI Auto-plan and Swap. Also cooking mode with timers, and leftovers and meal prep.
@@ -59,7 +60,7 @@ Hasad tracks what you eat against your calorie and macro targets, knows what foo
 - **Nutrients:** a fibre card and gentle iron and calcium notes.
 - **Ramadan fasting mode:** suhoor and iftar planning. It's built but switched off until launch.
 
-**Next:** photo logging, menus and fridge photos (Phase 4, in progress); prices and a shopping list (5); recipe import from videos (6); Apple Health, widgets and shared households (7); subscriptions and Android (8); launch (9).
+**Next:** local prices, a shopping list from your plan and kitchen, and cheaper swaps (Phase 5, in progress); recipe import from videos (6); Apple Health, widgets and shared households (7); subscriptions and Android (8); launch (9).
 
 ## Engineering highlights
 
@@ -78,20 +79,26 @@ The AI never supplies a number the app trusts. It may only choose foods from the
 
 ### Built in sample mode, on purpose
 During development the gateway answers from saved test answers instead of a paid model:
-- **Test sets:** a 100-person meal-plan set and smaller sets for recipes, descriptions and fasting plans.
+- **Test sets:** a 100-person meal-plan set and smaller sets for recipes, descriptions, fasting plans and photos (free-licence food photos and made-up menus, matched by fingerprint).
 - **Wrong-answer sets:** they prove each check catches its mistake.
 - **Cost estimate tool:** compares models against a $2 a month ceiling per person.
 - **Samples never leak:** sample answers are tagged on screen and can never reach a release build (enforced by a test and a build check).
 - **Live mode:** it's written and tested with a fake. Connecting the real model is the last step before launch.
 
+### Photos without keeping photos
+- **Cleaned on the phone:** a photo is shrunk and stripped of its hidden data (location, time, camera details) by Hasad's own code before it leaves the phone; only a tag saying which way up it is stays. The gateway refuses any photo that still carries more.
+- **Sent once, never stored:** not on the phone, not on the server, not in the cache or the usage logs (they count tokens from the photo's size, never its bytes). A read-only check across every online table found no photo in any row.
+- **Same rules as text AI:** the AI may only name foods from the person's allowed list, with grams and a confidence level; code works out every number, and nothing is logged or added until the person confirms.
+- **Honest about accuracy:** a scoring tool measures photo estimates against weighed meals. Until launch it runs on sample answers with made-up "true" numbers, so it proves the tool, not the accuracy; the real test (100 weighed meals, within 20% of calories) runs with the live model before launch.
+
 ### Offline first, with sync
 - **No account needed:** everything works signed out and offline.
 - **Sync:** an optional account syncs through a small engine (newest change wins, delete markers, an offline queue).
-- **Migrations:** the phone database is at schema version 11, with generated migration tests.
+- **Migrations:** the phone database is at schema version 12, with generated migration tests.
 - **Access rules:** every online table has row-level security, and an automated check signs in as two test accounts to prove neither can reach the other's rows.
 
 ### Built for many languages and countries
-- **Languages:** no text is hard-coded. Every text goes through translation files, English and Arabic so far (about 1,250 strings each), and layouts use start and end, so right-to-left languages are a full mirror. A new language is mostly a new file.
+- **Languages:** no text is hard-coded. Every text goes through translation files, English and Arabic so far (about 1,370 strings each), and layouts use start and end, so right-to-left languages are a full mirror. A new language is mostly a new file.
 - **Countries:** the food list and its dishes come from data files, not code, and the country is a setting. Egypt is the first; a project rule keeps the currency, prices and dish list replaceable, so more countries can follow.
 - **Design system:** colours, type and spacing come only from design tokens.
 - **Accessibility:** tests check tap targets of at least 44 px, text scaling up to 2x and right-to-left layout across the app's screens.
@@ -118,8 +125,8 @@ flowchart LR
 Hasad is a solo project built with **Claude Code**, Anthropic's AI coding agent, as my pair programmer. I own the product and the decisions; the agent writes most of the code, inside rules I set and checks that run on every change.
 
 - **Specs first.** Each feature has a product page with its behaviour and open questions. There's a phased plan with "done when" checks, and every decision is logged with the date and the reason.
-- **Design before code.** No screen is built without an approved preview: over 280 preview boards so far, covering English and Arabic, light and dark.
-- **Guardrails as code.** A project rules file sets 18 hard rules, for example: design tokens only, no hard-coded text, every paid feature behind an entitlements check, platform code behind interfaces, and AI numbers checked by code. Tests and import-boundary checks enforce them, and CI runs format, analyze and all tests on every push.
+- **Design before code.** No screen is built without an approved preview: 320 preview boards so far, covering English and Arabic, light and dark.
+- **Guardrails as code.** A project rules file sets 19 hard rules, for example: design tokens only, no hard-coded text, every paid feature behind an entitlements check, platform code behind interfaces, and AI numbers checked by code. Tests and import-boundary checks enforce them, and CI runs format, analyze and all tests on every push.
 - **Small, verified slices.** Each phase is cut into slices. The cycle per slice is preview, approval, build, tests, commit and push, then a hand-over note. A coordinating agent session plans each phase and starts a separate session per slice, so work stays focused and reviewable.
 - **Human decisions.** Scope, trade-offs, privacy choices, limits and cost ceilings are mine, made from options with written recommendations. For example: no paid AI during development, photos never stored, and a $2 a month AI ceiling per person.
 
@@ -133,8 +140,8 @@ What this shows: turning an idea into specifications, directing an AI agent safe
 | 1 | Local core: onboarding, targets, logging, Today, weekly view, manual planner | Done |
 | 2 | Accounts and sync, barcode lookup, kitchen list, expiry reminders, filters, taste votes | Done |
 | 3 | AI planning, recipes, cooking mode, describe-what-you-ate, smart targets, nutrients | Done |
-| 4 | Photo AI: photo logging, menus and dishes, fridge photos | In progress |
-| 5 | Local prices, shopping list, budget swaps | Planned |
+| 4 | Photo AI: photo logging, menus and dishes, fridge photos | Done |
+| 5 | Local prices, shopping list, budget swaps | In progress |
 | 6 | Recipe import from short videos | Planned |
 | 7 | Apple Health, widgets, shared households | Planned |
 | 8 | Subscriptions, Android, Windows, web | Planned |

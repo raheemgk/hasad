@@ -4,7 +4,7 @@
 
 Hasad tracks what you eat against your calorie and macro targets, knows what food you already have at home, plans your week around it, and keeps an eye on what you spend. AI helps with planning and logging, but the app itself checks every number the AI suggests. It starts with English and Arabic, and with Egyptian dishes and prices; more languages and more countries' dishes come after launch.
 
-> **Status:** in development, iOS first. Phases 0 to 5 of a 9-phase plan are done; Phase 6 (recipes from cooking reels and videos) is in progress. The code is in a private repository; I'm glad to give interviewers read access or walk through it on a call ([contact](#contact)).
+> **Status:** in development, iOS first. Phases 0 to 6 of a 9-phase plan are done; Phase 7 (Apple Health, widgets and shared households) is in progress. The code is in a private repository; I'm glad to give interviewers read access or walk through it on a call ([contact](#contact)).
 
 <table>
   <tr>
@@ -44,8 +44,8 @@ Hasad tracks what you eat against your calorie and macro targets, knows what foo
 | Local data | Drift (SQLite), offline first; the account is optional and only adds backup and sync |
 | Languages | English and Arabic so far (every screen mirrors right to left in Arabic), built so a new language is mostly a new translation file; light and dark themes |
 | Countries | Egypt first: its home dishes, and money in Egyptian pounds. Every amount is stored with its currency, from data, so more countries and their dishes can follow after launch |
-| Tests | 3,500+ Flutter tests, 135 gateway tests and a 514-check access-rule test, run in CI on every push |
-| Pace | 314 commits from 15 Oct to 14 Nov 2026, in phases with written "done when" checks |
+| Tests | 3,900+ Flutter tests, 147 gateway tests and a 514-check access-rule test, run in CI on every push |
+| Pace | 411 commits from 15 Oct to 22 Nov 2026, in phases with written "done when" checks |
 
 ## What it does (built so far)
 
@@ -55,13 +55,14 @@ Hasad tracks what you eat against your calorie and macro targets, knows what foo
 - **Kitchen:** the food you have at home, with expiry dates, "use first" and reminders. It shows meals you can make now, and meals missing only one or two items.
 - **Planning:** a Monday-to-Sunday planner, by hand or with AI Auto-plan and Swap. Also cooking mode with timers, and leftovers and meal prep.
 - **Shopping and budget:** your week's plan becomes a shopping list, minus what's already in your kitchen, in whole packs at the one store where the whole list costs least, with a total against your weekly budget. Every price shows its store and how old it is (older than 30 days counts as an estimate). Cheaper swaps with the same protein, a cheaper store for single items, 6 months of price history and price-drop notes, all worked out by code and never applied without a yes. Until launch every price is a tagged example at a made-up store.
+- **Recipes from reels:** share a cooking reel or video to Hasad from another app, or paste its link or caption, and get a recipe you can edit, with what you have and what you need (with prices), Add to plan and Add to Shop. The creator is always credited, and **no video or caption is kept**. YouTube links fill in their title and channel; reading the spoken words of your own video is built but switched off until legal advice.
 - **Smart targets:** targets worked out from the profile. Rebalancing after a big meal, a weekly check-in and adaptive targets all follow plain rules inside fixed safety limits.
 - **Food rules:** allergy, halal and diet filters enforced in code everywhere, with tests for every allergen.
 - **Taste:** thumbs up or down on foods and recipes, which reorders suggestions.
 - **Nutrients:** a fibre card and gentle iron and calcium notes.
 - **Ramadan fasting mode:** suhoor and iftar planning. It's built but switched off until launch.
 
-**Next:** recipes from cooking reels and videos, with the creator always credited and no video kept (Phase 6, in progress); Apple Health, widgets and shared households (7); subscriptions and Android (8); launch (9).
+**Next:** Apple Health, widgets and shared households (Phase 7, in progress); subscriptions and Android (8); launch (9). An Apple Watch app comes after launch.
 
 ## Engineering highlights
 
@@ -99,14 +100,20 @@ During development the gateway answers from saved test answers instead of a paid
 - **Examples can't leak:** until launch every price is an example at a made-up store, tagged on screen and unknown in a release build, and a build check fails while any example price is inside the app.
 - **Money in any currency:** amounts are whole minor units with a currency code from data, so a second country is mostly new data files.
 
+### Recipes from reels, with nothing kept
+- **Links and text only:** Hasad's own small Swift share extension accepts a link and text, never a video or a file, and hands them over through a shared folder that holds one item for at most 24 hours. YouTube's free details (the title and channel) come from one allow-listed address; Instagram, TikTok and Facebook captions are pasted.
+- **Checked by code:** the AI may only use foods from the app's list, and code refuses a recipe whose steps copy the caption (8 English or 6 Arabic words in a row) or whose caption names none of its foods (also by emoji, Franco-Arabic spelling or a short Arabic name).
+- **Proved, not promised:** every test caption carries a made-up marker word. After the whole flow, tests and a byte-by-byte search of the simulator's app folders, plus a count of the online rows, must find it nowhere. That search caught iOS's app-switcher snapshot holding a pasted caption, so Hasad now covers its screen with its launch screen whenever it goes to the background.
+- **Always credited:** each saved recipe keeps the platform, the creator's name and the link, with tracking parts removed.
+
 ### Offline first, with sync
 - **No account needed:** everything works signed out and offline.
-- **Sync:** an optional account syncs through a small engine (newest change wins, delete markers, an offline queue).
+- **Sync:** an optional account syncs through a small engine (newest change wins, delete markers, an offline queue), and a first sign-in asks which profile to keep when the phone's and the account's differ.
 - **Migrations:** the phone database is at schema version 15, with generated migration tests.
 - **Access rules:** every online table has row-level security, and an automated check signs in as two test accounts to prove neither can reach the other's rows.
 
 ### Built for many languages and countries
-- **Languages:** no text is hard-coded. Every text goes through translation files, English and Arabic so far (about 1,500 strings each), and layouts use start and end, so right-to-left languages are a full mirror. A new language is mostly a new file.
+- **Languages:** no text is hard-coded. Every text goes through translation files, English and Arabic so far (about 1,600 strings each), and layouts use start and end, so right-to-left languages are a full mirror. A new language is mostly a new file.
 - **Countries:** the food list and its dishes come from data files, not code, and the country is a setting. Egypt is the first; a project rule keeps the currency, prices and dish list replaceable, so more countries can follow.
 - **Design system:** colours, type and spacing come only from design tokens.
 - **Accessibility:** tests check tap targets of at least 44 px, text scaling up to 2x and right-to-left layout across the app's screens.
@@ -133,8 +140,8 @@ flowchart LR
 Hasad is a solo project built with **Claude Code**, Anthropic's AI coding agent, as my pair programmer. I own the product and the decisions; the agent writes most of the code, inside rules I set and checks that run on every change.
 
 - **Specs first.** Each feature has a product page with its behaviour and open questions. There's a phased plan with "done when" checks, and every decision is logged with the date and the reason.
-- **Design before code.** No screen is built without an approved preview: 348 preview boards so far, covering English and Arabic, light and dark.
-- **Guardrails as code.** A project rules file sets 20 hard rules, for example: design tokens only, no hard-coded text, every paid feature behind an entitlements check, platform code behind interfaces, and AI numbers checked by code. Tests and import-boundary checks enforce them, and CI runs format, analyze and all tests on every push.
+- **Design before code.** No screen is built without an approved preview: 387 preview boards so far, covering English and Arabic, light and dark.
+- **Guardrails as code.** A project rules file sets 22 hard rules, for example: design tokens only, no hard-coded text, every paid feature behind an entitlements check, platform code behind interfaces, and AI numbers checked by code. Tests and import-boundary checks enforce them, and CI runs format, analyze and all tests on every push.
 - **Small, verified slices.** Each phase is cut into slices. The cycle per slice is preview, approval, build, tests, commit and push, then a hand-over note. A coordinating agent session plans each phase and starts a separate session per slice, so work stays focused and reviewable.
 - **Human decisions.** Scope, trade-offs, privacy choices, limits and cost ceilings are mine, made from options with written recommendations. For example: no paid AI during development, photos never stored, and a $2 a month AI ceiling per person.
 
@@ -150,11 +157,11 @@ What this shows: turning an idea into specifications, directing an AI agent safe
 | 3 | AI planning, recipes, cooking mode, describe-what-you-ate, smart targets, nutrients | Done |
 | 4 | Photo AI: photo logging, menus and dishes, fridge photos | Done |
 | 5 | Local prices, shopping list, budget swaps | Done |
-| 6 | Recipe import from cooking reels and videos | In progress |
-| 7 | Apple Health, widgets, shared households | Planned |
+| 6 | Recipe import from cooking reels and videos | Done |
+| 7 | Apple Health, widgets, shared households | In progress |
 | 8 | Subscriptions, Android, Windows, web | Planned |
 | 9 | Launch: TestFlight, real devices, reviews, live AI, App Store | Planned |
-| After launch | More languages, and more countries with their own dishes and prices | Planned |
+| After launch | More languages, more countries with their own dishes and prices, and an Apple Watch app | Planned |
 
 ## Contact
 
